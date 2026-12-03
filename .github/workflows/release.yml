@@ -1,0 +1,75 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  rust:
+    name: rust-${{ matrix.asset }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            asset: proxy-server-rust-x86_64
+          - target: aarch64-unknown-linux-musl
+            asset: proxy-server-rust-aarch64
+          - target: armv7-unknown-linux-musleabihf
+            asset: proxy-server-rust-armv7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: taiki-e/install-action@cross
+
+      - name: Build
+        working-directory: rust
+        run: cross build --release --target ${{ matrix.target }}
+
+      - name: Package
+        run: cp rust/target/${{ matrix.target }}/release/proxy-server ${{ matrix.asset }}
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset }}
+
+  go:
+    name: go-${{ matrix.asset }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goarch: amd64
+            asset: proxy-server-go-x86_64
+          - goarch: arm64
+            asset: proxy-server-go-aarch64
+          - goarch: arm
+            asset: proxy-server-go-armv7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Build
+        working-directory: go
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+        run: go build -trimpath -ldflags "-s -w" -o ../${{ matrix.asset }} proxy_server.go
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset }}

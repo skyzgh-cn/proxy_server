@@ -1,0 +1,23 @@
+[package]
+name = "proxy-server"
+version = "0.1.0"
+edition = "2021"
+description = "轻量级 HTTP/HTTPS 代理服务器（Rust 版）"
+license = "MIT"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures-util = "0.3"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "io-util"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
